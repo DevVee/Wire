@@ -220,12 +220,12 @@ const STEPS_1_1 = [
   },
 ];
 
-// ── STAGE 1 / LEVEL 2 — Focused on tasks + interact ──────────────────────────
+// ── STAGE 1 / LEVEL 2 — Switch Installation ──────────────────────────────────
 const STEPS_1_2 = [
 
-  // 0: Welcome back
+  // 0: Welcome to switch installation
   {
-    dialogue: "Welcome back, trainee!\n\nLevel 2 is a bigger challenge. More broken outlets, more ground to cover.\n\nYou know the basics — let's talk about what's new here.",
+    dialogue: "Welcome to LEVEL 2 — Switch Installation!\n\nYou've repaired the outlets. Now it's time to WIRE THE SWITCHES.\n\nThree switch stations are hidden around the facility. Find them all!",
     action: 'none',
     highlight: null,
     pointer: null,
@@ -233,50 +233,60 @@ const STEPS_1_2 = [
     nextBtn: true,
   },
 
-  // 1: Check your tasks first
+  // 1: What switch stations look like
   {
-    dialogue: "First thing — ALWAYS check your task list before starting!\n\nTap your STAR HUD to open the TASKS panel to see what needs to be done in this level.",
+    dialogue: "Switch stations have a BLUE INDICATOR LIGHT on the wall.\n\nWalk close to one — a prompt will appear. Tap USE to start the wiring mini-game.\n\nEach station is a different switch type: 1-way, 2-way, and 3-way.",
+    action: 'none',
+    highlight: null,
+    pointer: null,
+    tip: 'Blue light on wall = switch station',
+    nextBtn: true,
+  },
+
+  // 2: Task panel reminder
+  {
+    dialogue: "Check your TASK PANEL to see which stations are done and which remain.\n\nTap your STAR HUD to open the task list.",
     action: 'none',
     highlight: '#starHUD',
     pointer: '#starHUD',
-    tip: 'Tap STAR HUD to see your objectives',
+    tip: 'Tap STAR HUD to open tasks',
     nextBtn: false,
     waitForTask: true,
     hideOnAction: true,
     actionHint: 'OPEN YOUR TASK PANEL NOW',
   },
 
-  // 2: Multiple outlets
+  // 3: Use the minimap
   {
-    dialogue: "This level has MULTIPLE broken outlets spread across the facility.\n\nUse the MINIMAP to find them — orange dots mark fault locations.\n\nTap the minimap to zoom in for a better view.",
+    dialogue: "Use the MINIMAP to find the switch stations.\n\nBlue dots mark station locations. Walk toward each one and look for the blue light.\n\nTap the minimap to zoom in.",
     action: 'none',
     highlight: '#minimap',
     pointer: '#minimap',
-    tip: 'Orange dots on minimap = broken outlets',
+    tip: 'Blue dots on minimap = switch stations',
     nextBtn: true,
   },
 
-  // 3: Walk to first outlet area
+  // 4: Walk toward first station
   {
-    dialogue: "Let's get moving! Walk toward the nearest fault marker.\n\nI'll wait here.",
+    dialogue: "Let's find the first station! Walk north toward Workshop 1.\n\nI'll step aside — go ahead!",
     action: 'reach',
     reachTarget: { x: 0, z: -4, radius: 5.0 },
     direction: 'north',
     highlight: null,
     pointer: null,
-    tip: 'Find the nearest outlet fault',
+    tip: 'Walk toward Workshop 1',
     nextBtn: false,
     hideOnAction: true,
-    actionHint: 'WALK TOWARD THE FAULT MARKER',
+    actionHint: 'WALK NORTH — FIND A SWITCH STATION',
   },
 
-  // 4: Go!
+  // 5: Go!
   {
-    dialogue: "Good! You know where to go.\n\nFind every broken outlet, complete each repair, and earn your STARS!\n\nGood luck, trainee — I'll be watching!",
+    dialogue: "You're moving — excellent!\n\nWire all 3 switch stations to earn your STARS.\nRemember: LOTO before every job — de-energize the circuit first!\n\nGood luck, trainee!",
     action: 'done',
     highlight: null,
     pointer: null,
-    tip: 'Complete all repairs to earn 3 stars!',
+    tip: 'Wire all 3 stations to earn 3 stars!',
     nextBtn: true,
   },
 ];

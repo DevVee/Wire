@@ -1196,12 +1196,32 @@ const LevelManager = {
 
     const hud   = document.getElementById('starHUD');
     const label = document.getElementById('sh-label');
-    if (hud)   { hud.style.display = 'flex'; }
-    if (label) { label.textContent = `S${stageId}-L${levelId}`; }
-    // Reset star glows
-    for (let i = 1; i <= 3; i++) {
-      const s = document.getElementById(`sh-s${i}`);
-      if (s) s.classList.remove('lit', 'pop');
+    if (hud) hud.style.display = 'flex';
+
+    const exploreMode = !!window.exploreMode;
+    const exploreType = window.exploreType || '';
+    if (exploreMode && exploreType === 'outlet-all') {
+      // Restore outlet star progress on HUD
+      const currentStars = window.DB?.getOutletStars?.() || 0;
+      if (label) label.textContent = 'OUTLETS';
+      for (let i = 1; i <= 3; i++) {
+        const s = document.getElementById(`sh-s${i}`);
+        if (s) s.classList.toggle('lit', i <= currentStars);
+      }
+    } else if (exploreMode && exploreType === 'switch-all') {
+      // Restore switch star progress on HUD
+      const currentStars = window.DB?.getSwitchStars?.() || 0;
+      if (label) label.textContent = 'SWITCHES';
+      for (let i = 1; i <= 3; i++) {
+        const s = document.getElementById(`sh-s${i}`);
+        if (s) s.classList.toggle('lit', i <= currentStars);
+      }
+    } else {
+      if (label) label.textContent = `S${stageId}-L${levelId}`;
+      for (let i = 1; i <= 3; i++) {
+        const s = document.getElementById(`sh-s${i}`);
+        if (s) s.classList.remove('lit', 'pop');
+      }
     }
   },
 
@@ -1355,17 +1375,92 @@ function _initOutlets() {
     if (exploreMode && exploreType === 'outlet-all' && window.DB?.saveExploreOutlet) {
       window.DB.saveExploreOutlet(socketId);
       const stars = window.DB.getOutletStars?.() || 0;
-      notify(`★ Outlet fixed! (${stars}/3 outlet stars)`, 3000);
+      _updateExploreHUD(stars, 'OUTLETS');
       if (stars >= 3) {
-        setTimeout(() => {
-          notify('ALL 3 OUTLETS REPAIRED! Return to menu for Switch Installation.', 5500);
-        }, 3200);
+        setTimeout(() => _showExploreLevelComplete('outlet'), 2500);
+      } else {
+        notify(`★ Outlet fixed! (${stars}/3 outlet stars)`, 3000);
       }
-      _checkExploreComplete();
     }
 
     setTimeout(() => { closeOutlet(); }, 2200);
   });
+}
+
+// ── EXPLORE HUD: update star HUD with current explore progress ───────────────
+function _updateExploreHUD(count, label) {
+  const hud = document.getElementById('starHUD');
+  const lbl = document.getElementById('sh-label');
+  if (hud) hud.style.display = 'flex';
+  if (lbl) lbl.textContent = label || 'EXPLORE';
+  for (let i = 1; i <= 3; i++) {
+    const s = document.getElementById(`sh-s${i}`);
+    if (!s) continue;
+    s.classList.toggle('lit', i <= count);
+    if (i <= count) {
+      s.classList.remove('pop');
+      void s.offsetWidth;
+      s.classList.add('pop');
+    }
+  }
+}
+
+// ── EXPLORE LEVEL COMPLETE — show modal after all 3 tasks done ────────────────
+function _showExploreLevelComplete(type) {
+  const isOutlet = (type === 'outlet');
+  const levelId  = isOutlet ? 1 : 2;
+
+  if (window.DB) DB.saveProgress(1, levelId, { completed: true, stars: 3 });
+  if (Audio.ctx) Audio.success?.();
+
+  const badge  = document.getElementById('lcm-badge');
+  const title  = document.getElementById('lcm-title');
+  const sub    = document.getElementById('lcm-sub');
+  const nextMsg = document.getElementById('lcm-next-msg');
+  const prevBtn = document.getElementById('lcmPrevBtn');
+  let   nextBtn = document.getElementById('lcmNextBtn');
+  let   exitBtn = document.getElementById('lcmExitBtn');
+
+  if (badge) badge.textContent = isOutlet ? '🔌' : '💡';
+  if (title) title.textContent = `Level ${levelId} Complete!`;
+  if (sub)   sub.textContent   = isOutlet
+    ? 'All 3 outlets repaired — Switch Installation unlocked!'
+    : 'All 3 switches wired — Assessment unlocked!';
+
+  // Animate stars
+  ['lcm-s1','lcm-s2','lcm-s3'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('lit','drop');
+  });
+  for (let i = 1; i <= 3; i++) {
+    const star = document.getElementById(`lcm-s${i}`);
+    if (star) setTimeout(() => star.classList.add('lit','drop'), i * 220);
+  }
+
+  if (prevBtn) prevBtn.style.display = 'none';
+  if (nextBtn) nextBtn.style.display = 'none';
+  if (nextMsg) {
+    nextMsg.style.display = 'block';
+    nextMsg.innerHTML = isOutlet
+      ? '<strong>Next:</strong> Switch Installation — return to menu to continue'
+      : '<strong>Stage 1 Complete!</strong> Return to menu to take the Assessment';
+  }
+
+  if (exitBtn) {
+    exitBtn.style.display = 'block';
+    exitBtn.textContent = 'RETURN TO MENU';
+    const newExit = exitBtn.cloneNode(true);
+    exitBtn.parentNode.replaceChild(newExit, exitBtn);
+    newExit.addEventListener('click', () => {
+      document.getElementById('levelCompleteModal')?.classList.remove('show');
+      localStorage.removeItem('et_pending_stage');
+      localStorage.removeItem('et_pending_level');
+      window.location.reload();
+    });
+  }
+
+  const modal = document.getElementById('levelCompleteModal');
+  if (modal) modal.classList.add('show');
 }
 
 // Check if all 6 explore scenarios done — show completion banner
@@ -1397,9 +1492,11 @@ function _initSwitches() {
       if (window.DB?.saveExploreSwitch) {
         window.DB.saveExploreSwitch(stationId);
         const stars = window.DB.getSwitchStars?.() || 0;
-        notify(`★ Switch wired! (${stars}/3 switch stars)`, 3000);
+        _updateExploreHUD(stars, 'SWITCHES');
         if (stars >= 3) {
-          setTimeout(() => notify('ALL 3 SWITCHES WIRED! Return to menu for Assessment.', 5500), 3200);
+          setTimeout(() => _showExploreLevelComplete('switch'), 2500);
+        } else {
+          notify(`★ Switch wired! (${stars}/3 switch stars)`, 3000);
         }
         _checkExploreComplete();
       }

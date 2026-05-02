@@ -10,17 +10,17 @@
           "/manifest": [
             {
               "xml": "<uses-permission android:name=\"android.permission.VIBRATE\" />",
-              "count": 15
+              "count": 16
             },
             {
               "xml": "<uses-permission android:name=\"android.permission.WAKE_LOCK\" />",
-              "count": 15
+              "count": 16
             }
           ],
           "/manifest/application/activity": [
             {
               "xml": "<intent-filter><action android:name=\"android.intent.action.MAIN\" /><category android:name=\"android.intent.category.LAUNCHER\" /></intent-filter>",
-              "count": 15
+              "count": 16
             }
           ]
         }

@@ -182,6 +182,261 @@
     }
   }
 
+  // ── MENU INTRO GUIDE — Sir Juan points at each menu button ──────────────────
+  // Each step: target = CSS selector of the button to highlight (null = no highlight)
+
+  const MENU_GUIDE_STEPS = [
+    {
+      target: null,
+      dialogue: "Magandang araw, trainee!\n\nI'm Sir Juan, your PinoyTek trainer.\n\nWelcome to WireVerse — let me show you around the menu real quick!",
+      tip: 'Tap NEXT to begin the tour',
+      nextBtn: true,
+    },
+    {
+      target: '#btnMenuStart',
+      dialogue: "This is EXPLORE — your main training mission!\n\nTap here to enter the PinoyTek facility. Find broken outlets and switch panels around the building, fix them, and earn stars.",
+      tip: 'Start here — 6 stars to earn!',
+      nextBtn: true,
+    },
+    {
+      target: '#btnMenuLearn',
+      dialogue: "STUDY GUIDE — your reference book!\n\nRead electrical theory, wire color codes, and wiring guides anytime. Great for reviewing before or after a mission.",
+      tip: 'No stars needed — open anytime',
+      nextBtn: true,
+    },
+    {
+      target: '#btnMenuAchievements',
+      dialogue: "ACHIEVEMENTS — your record board!\n\nEvery star you earn, every task you complete, and your assessment score are tracked here.",
+      tip: 'Check your progress here',
+      nextBtn: true,
+    },
+    {
+      target: '#btnMenuSettings',
+      dialogue: "SETTINGS — adjust music, sound effects, and your trainee name here.",
+      tip: 'Customize your experience',
+      nextBtn: true,
+    },
+    {
+      target: '#btnMenuStart',
+      dialogue: "That's the full tour!\n\nWhen you're ready — tap EXPLORE and I'll greet you inside with a step-by-step walkthrough.\n\nMagaling! Let's get to work.",
+      tip: 'Tap EXPLORE to start your first mission',
+      nextBtn: true,
+      isLast: true,
+    },
+  ];
+
+  let _mgStep    = 0;
+  let _mgOverlay = null;   // dark backdrop
+  let _mgBubble  = null;   // Sir Juan speech bubble
+  let _mgPointer = null;   // bouncing arrow
+  let _mgPrevTarget = null; // last highlighted element
+
+  function showGameIntro(onDone) {
+    if (localStorage.getItem('et_menu_intro_done') === '1') {
+      if (onDone) onDone();
+      return;
+    }
+    _mgStep = 0;
+    _buildMenuGuide(onDone);
+    _renderMenuGuideStep();
+  }
+
+  function _buildMenuGuide(onDone) {
+    // Dark backdrop — lets highlighted element show through via z-index
+    if (!_mgOverlay) {
+      _mgOverlay = document.createElement('div');
+      _mgOverlay.style.cssText = [
+        'position:fixed', 'inset:0', 'z-index:9000',
+        'background:rgba(3,8,18,0.82)',
+        'pointer-events:all',
+      ].join(';');
+      document.body.appendChild(_mgOverlay);
+    }
+    _mgOverlay.style.display = 'block';
+
+    // Sir Juan speech bubble — anchored at bottom of screen
+    if (!_mgBubble) {
+      _mgBubble = document.createElement('div');
+      _mgBubble.id = 'menuGuideBubble';
+      _mgBubble.style.cssText = [
+        'position:fixed', 'bottom:20px', 'left:50%', 'transform:translateX(-50%)',
+        'max-width:420px', 'width:calc(100% - 32px)',
+        'background:linear-gradient(135deg,#0a1628 0%,#060e1a 100%)',
+        'border:1.5px solid rgba(255,215,0,0.55)',
+        'border-radius:16px', 'padding:16px 18px 14px',
+        'z-index:9100', 'pointer-events:auto',
+        'box-shadow:0 8px 40px rgba(0,0,0,0.8),0 0 30px rgba(255,200,0,0.08)',
+        'font-family:\'Inter\',sans-serif',
+      ].join(';');
+
+      _mgBubble.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div style="
+            width:38px;height:38px;border-radius:50%;flex-shrink:0;overflow:hidden;
+            border:1.5px solid rgba(255,215,0,0.5);
+            background:linear-gradient(135deg,#1a2a40,#0d1824);
+            display:flex;align-items:center;justify-content:center;
+          ">
+            <svg viewBox="0 0 48 48" width="32" height="32">
+              <circle cx="24" cy="18" r="10" fill="#f4c07a"/>
+              <ellipse cx="24" cy="38" rx="14" ry="9" fill="#1a3a5c"/>
+              <rect x="18" y="10" width="12" height="3" rx="2" fill="#f4a623" opacity="0.7"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-family:'Bebas Neue',cursive;font-size:15px;color:#FFD700;letter-spacing:2px;line-height:1;">SIR JUAN</div>
+            <div style="font-family:'Courier New',monospace;font-size:9px;color:rgba(255,215,0,0.4);letter-spacing:1px;">PINOYTEK TRAINER</div>
+          </div>
+          <button id="mg-skip" style="
+            margin-left:auto;
+            background:transparent;border:1px solid rgba(255,80,80,0.3);
+            border-radius:6px;padding:4px 10px;
+            color:rgba(255,100,100,0.6);font-family:'Bebas Neue',cursive;
+            font-size:11px;letter-spacing:1px;cursor:pointer;
+          ">SKIP</button>
+        </div>
+        <div id="mg-text" style="
+          font-size:13px;color:rgba(220,210,185,0.92);line-height:1.7;
+          white-space:pre-line;min-height:52px;margin-bottom:10px;
+        "></div>
+        <div id="mg-tip" style="
+          font-family:'Courier New',monospace;font-size:10px;
+          color:rgba(255,215,0,0.5);margin-bottom:12px;letter-spacing:0.3px;
+        "></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div id="mg-dots" style="display:flex;gap:5px;"></div>
+          <button id="mg-next" style="
+            background:linear-gradient(135deg,#F5C200,#e0a500);
+            border:none;border-radius:10px;padding:9px 28px;
+            color:#060e14;font-family:'Bebas Neue',cursive;
+            font-size:15px;letter-spacing:2px;cursor:pointer;
+            box-shadow:0 3px 14px rgba(245,194,0,0.3);
+          ">NEXT</button>
+        </div>
+      `;
+      document.body.appendChild(_mgBubble);
+
+      // Bind buttons once (inside creation block to prevent duplicate listeners)
+      document.getElementById('mg-skip').addEventListener('click', () => _endMenuGuide(onDone));
+      document.getElementById('mg-next').addEventListener('click', () => {
+        if (window.GameAudio) { window.GameAudio.init?.(); window.GameAudio.click?.(); }
+        const step = MENU_GUIDE_STEPS[_mgStep];
+        if (step?.isLast) { _endMenuGuide(onDone); return; }
+        _mgStep++;
+        if (_mgStep >= MENU_GUIDE_STEPS.length) { _endMenuGuide(onDone); return; }
+        _renderMenuGuideStep();
+      });
+    }
+    _mgBubble.style.display = 'block';
+
+    // Bouncing pointer arrow
+    if (!_mgPointer) {
+      _mgPointer = document.createElement('div');
+      _mgPointer.style.cssText = [
+        'position:fixed', 'z-index:9200', 'pointer-events:none',
+        'display:none', 'flex-direction:column', 'align-items:center', 'gap:2px',
+        'font-family:\'Bebas Neue\',cursive', 'font-size:11px',
+        'color:#FFD700', 'letter-spacing:1px',
+        'animation:mgBounce 0.7s ease-in-out infinite alternate',
+      ].join(';');
+      _mgPointer.innerHTML = `<span id="mg-ptr-arrow" style="font-size:22px;line-height:1;">▼</span><span>TAP HERE</span>`;
+
+      // Inject keyframe if not already present
+      if (!document.getElementById('mgBounceStyle')) {
+        const st = document.createElement('style');
+        st.id = 'mgBounceStyle';
+        st.textContent = '@keyframes mgBounce{from{transform:translateY(0)}to{transform:translateY(-7px)}}';
+        document.head.appendChild(st);
+      }
+      document.body.appendChild(_mgPointer);
+    }
+  }
+
+  function _renderMenuGuideStep() {
+    const step = MENU_GUIDE_STEPS[_mgStep];
+    if (!step) return;
+
+    // Clear previous highlight
+    if (_mgPrevTarget) {
+      _mgPrevTarget.style.removeProperty('position');
+      _mgPrevTarget.style.removeProperty('z-index');
+      _mgPrevTarget.style.removeProperty('box-shadow');
+      _mgPrevTarget.style.removeProperty('outline');
+      _mgPrevTarget = null;
+    }
+
+    // Highlight new target
+    if (step.target) {
+      const el = document.querySelector(step.target);
+      if (el) {
+        _mgPrevTarget = el;
+        el.style.position  = 'relative';
+        el.style.zIndex    = '9050';
+        el.style.boxShadow = '0 0 0 3px #FFD700, 0 0 30px rgba(255,215,0,0.55)';
+        el.style.outline   = 'none';
+
+        // Position pointer just above the element
+        setTimeout(() => {
+          const rect = el.getBoundingClientRect();
+          if (_mgPointer) {
+            const ptrW = 70;
+            const cx = rect.left + rect.width / 2;
+            _mgPointer.style.left = Math.max(8, cx - ptrW / 2) + 'px';
+            _mgPointer.style.top  = (rect.top - 48) + 'px';
+            _mgPointer.style.display = 'flex';
+            const arrow = document.getElementById('mg-ptr-arrow');
+            if (arrow) arrow.textContent = '▼';
+          }
+        }, 60);
+      }
+    } else {
+      if (_mgPointer) _mgPointer.style.display = 'none';
+    }
+
+    // Update bubble content
+    const textEl = document.getElementById('mg-text');
+    const tipEl  = document.getElementById('mg-tip');
+    const nextEl = document.getElementById('mg-next');
+    const dotsEl = document.getElementById('mg-dots');
+
+    if (textEl) textEl.textContent = step.dialogue;
+    if (tipEl)  tipEl.textContent  = step.tip ? ('💡 ' + step.tip) : '';
+    if (nextEl) nextEl.textContent = step.isLast ? 'BEGIN' : 'NEXT';
+
+    if (dotsEl) {
+      dotsEl.innerHTML = '';
+      MENU_GUIDE_STEPS.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.style.cssText = [
+          `width:${i === _mgStep ? 16 : 6}px`, 'height:6px', 'border-radius:3px',
+          `background:${i === _mgStep ? '#FFD700' : i < _mgStep ? 'rgba(255,215,0,0.3)' : 'rgba(255,255,255,0.1)'}`,
+          'transition:all 0.2s',
+        ].join(';');
+        dotsEl.appendChild(d);
+      });
+    }
+  }
+
+  function _endMenuGuide(onDone) {
+    localStorage.setItem('et_menu_intro_done', '1');
+    // Remove highlight from last target
+    if (_mgPrevTarget) {
+      _mgPrevTarget.style.removeProperty('position');
+      _mgPrevTarget.style.removeProperty('z-index');
+      _mgPrevTarget.style.removeProperty('box-shadow');
+      _mgPrevTarget.style.removeProperty('outline');
+      _mgPrevTarget = null;
+    }
+    // Fade out overlay and bubble
+    [_mgOverlay, _mgBubble, _mgPointer].forEach(el => {
+      if (!el) return;
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.35s';
+      setTimeout(() => { if (el) el.style.display = 'none'; el.style.opacity = '1'; }, 370);
+    });
+    setTimeout(() => { if (onDone) onDone(); }, 380);
+  }
+
   // ── MAIN MENU ───────────────────────────────────────────────────────────────
 
   function initMenu() {
@@ -191,6 +446,8 @@
     } else {
       updateGreeting(player);
       showScreen('screenMain');
+      // Overlay the guide on top after menu is painted
+      setTimeout(() => showGameIntro(), 200);
     }
   }
 
@@ -216,6 +473,9 @@
     DB.savePlayer({ name });
     updateGreeting({ name });
     showScreen('screenMain');
+    // New player: always show the menu guide after screen is painted
+    localStorage.removeItem('et_menu_intro_done');
+    setTimeout(() => showGameIntro(), 200);
   }
 
   // ── STAGE SELECTION ─────────────────────────────────────────────────────────
